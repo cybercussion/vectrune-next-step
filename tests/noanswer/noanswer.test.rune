@@ -6,3 +6,10 @@ run:
     request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":null,\"attempts\":1,\"hints_used\":0}" }
     response = test-request request
     assert response.status == 500
+
+@Test/ItemWithoutAnswerFailsGrade
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"q1\",\"response\":null}]}" }
+    response = test-request request
+    assert response.status == 500
+    assert response.text == "every quiz item needs an answer"

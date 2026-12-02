@@ -1,0 +1,162 @@
+#!RUNE
+import "app.rune"
+
+@Test/GradesAWholeQuiz
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.1\",\"response\":4},{\"item_id\":\"1.10\",\"response\":\"Paris\"},{\"item_id\":\"pick\",\"response\":{\"c\":true,\"a\":true}},{\"item_id\":\"tf\",\"response\":false}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.answered == 4
+    assert response.body.total == 4
+    assert response.body.complete == true
+    assert response.body.earned == 8
+    assert response.body.possible == 8
+    assert response.body.scaled == 1
+    assert response.body.percent == 100
+    assert response.body.passed == true
+
+@Test/AnswerOrderDoesNotMatter
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"tf\",\"response\":false},{\"item_id\":\"pick\",\"response\":{\"c\":true,\"a\":true}},{\"item_id\":\"1.10\",\"response\":\"Paris\"},{\"item_id\":\"1.1\",\"response\":4}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 8
+    assert response.body.results[0].item_id == "1.1"
+    assert response.body.results[3].item_id == "tf"
+
+@Test/SkippedQuestionsEarnZero
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.1\",\"response\":4}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.answered == 1
+    assert response.body.complete == false
+    assert response.body.earned == 2
+    assert response.body.percent == 25
+    assert response.body.passed == false
+    assert response.body.results[1].answered == false
+    assert response.body.results[1].correct == false
+    assert response.body.results[1].points == 0
+
+@Test/HighScoreStillNeedsEveryAnswer
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.1\",\"response\":4},{\"item_id\":\"1.10\",\"response\":\"Paris\"},{\"item_id\":\"pick\",\"response\":{\"c\":true,\"a\":true}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.percent == 75
+    assert response.body.complete == false
+    assert response.body.passed == false
+
+@Test/ExactlyAtPassPasses
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.1\",\"response\":4},{\"item_id\":\"1.10\",\"response\":\"Paris\"},{\"item_id\":\"pick\",\"response\":{\"a\":true,\"c\":true}},{\"item_id\":\"tf\",\"response\":true}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.percent == 75
+    assert response.body.complete == true
+    assert response.body.passed == true
+
+@Test/CompleteBelowPassFails
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.1\",\"response\":5},{\"item_id\":\"1.10\",\"response\":\"Rome\"},{\"item_id\":\"pick\",\"response\":{\"a\":true}},{\"item_id\":\"tf\",\"response\":false}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 2
+    assert response.body.complete == true
+    assert response.body.passed == false
+
+@Test/LastResponseCounts
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.1\",\"response\":4},{\"item_id\":\"1.1\",\"response\":5}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.answered == 1
+    assert response.body.earned == 0
+
+@Test/NullResponseIsUnanswered
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.1\",\"response\":null}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.answered == 0
+    assert response.body.earned == 0
+
+@Test/ExtraPickIsWrong
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"pick\",\"response\":{\"a\":true,\"b\":true,\"c\":true}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/MissingPickIsWrong
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"pick\",\"response\":{\"a\":true}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/CallerPointsAreIgnored
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.1\",\"response\":5,\"points\":99,\"correct\":true,\"max_points\":99,\"src\":\"quiz\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+    assert response.body.possible == 8
+
+@Test/RequestPassPercentIsIgnored
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.1\",\"response\":5},{\"item_id\":\"1.10\",\"response\":\"x\"},{\"item_id\":\"pick\",\"response\":{}},{\"item_id\":\"tf\",\"response\":true}],\"pass_percent\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.pass_percent == 75
+    assert response.body.passed == false
+
+@Test/PointsBySkill
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.1\",\"response\":4}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.skill_earned[0].sum == 2
+    assert response.body.skill_possible[0].sum == 5
+    assert response.body.skill_earned[1].sum == 0
+    assert response.body.skill_possible[1].sum == 3
+
+@Test/NumberLikeIdsStaySeparate
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.10\",\"response\":\"Paris\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.results[0].correct == false
+    assert response.body.results[1].correct == true
+
+@Test/RejectsUnknownItem
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"1.100\",\"response\":4}]}" }
+    response = test-request request
+    assert response.status == 400
+    assert response.text == "answers contain an unknown item_id"
+
+@Test/RejectsNoAnswers
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[]}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsMissingItemId
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"response\":4}]}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsInvalidJson
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "not json" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/CheckAcceptsPicksInAnyOrder
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"pick\",\"response\":{\"c\":true,\"a\":true},\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true

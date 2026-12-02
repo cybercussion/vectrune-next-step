@@ -1,0 +1,17 @@
+#!RUNE
+import "../../next-step.rune"
+
+@Values
+next_step_quiz = {
+    "items": [
+        {"id":"n","answer":4,"skill":"s","points":1},
+        {"id":"t","answer":"7","skill":"s","points":1},
+        {"id":"b","answer":true,"skill":"s","points":1},
+        {"id":"w","answer":"Paris","skill":"s","points":1},
+        {"id":"x","answer":"NaN","skill":"s","points":1}
+    ]
+}
+
+@App
+name = Next Step matching Test
+type = REST

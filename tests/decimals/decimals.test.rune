@@ -9,3 +9,11 @@ run:
     assert response.body.passed == true
     assert response.body.scaled == 1
     assert response.body.percent == 100
+
+@Test/FullMarksGradeInAnyOrder
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"q3\",\"response\":1},{\"item_id\":\"q2\",\"response\":1},{\"item_id\":\"q1\",\"response\":1}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.passed == true
+    assert response.body.scaled == 1

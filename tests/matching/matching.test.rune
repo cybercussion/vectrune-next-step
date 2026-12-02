@@ -1,0 +1,156 @@
+#!RUNE
+import "app.rune"
+
+@Test/Check0Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"n\",\"response\":\"4.0\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/Grade0Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"n\",\"response\":\"4.0\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/Check1Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"n\",\"response\":\"4\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/Grade1Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"n\",\"response\":\"4\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/Check2Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"t\",\"response\":\"007\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/Grade2Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"t\",\"response\":\"007\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/Check3Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"t\",\"response\":\"7.0\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/Grade3Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"t\",\"response\":\"7.0\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/Check4Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"t\",\"response\":\"7\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/Grade4Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"t\",\"response\":\"7\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/Check5Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"t\",\"response\":7,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/Grade5Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"t\",\"response\":7}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/Check6Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"b\",\"response\":\"true\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/Grade6Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"b\",\"response\":\"true\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/Check7Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"b\",\"response\":true,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/Grade7Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"b\",\"response\":true}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/Check8Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"b\",\"response\":1,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/Grade8Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"b\",\"response\":1}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/Check9Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"w\",\"response\":\"paris\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/Grade9Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"w\",\"response\":\"paris\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/Check10Matches
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"x\",\"response\":\"NaN\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/Grade10Matches
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"x\",\"response\":\"NaN\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1

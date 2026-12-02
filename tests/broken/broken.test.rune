@@ -19,3 +19,10 @@ run:
     response = test-request request
     assert response.status == 500
     assert response.text == "quiz item ids must be unique"
+
+@Test/DuplicateItemIdsFailGrade
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"q1\",\"response\":1}]}" }
+    response = test-request request
+    assert response.status == 500
+    assert response.text == "quiz item ids must be unique"

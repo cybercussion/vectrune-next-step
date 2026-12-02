@@ -1,0 +1,18 @@
+#!RUNE
+import "../../next-step.rune"
+
+@Values
+next_step_pass_percent = 75
+next_step_allow_overrides = true
+next_step_quiz = {
+    "items": [
+        {"id":"1.1","answer":4,"skill":"math","points":2},
+        {"id":"1.10","answer":"Paris","skill":"geo","points":1},
+        {"id":"pick","answer":{"a":true,"c":true},"skill":"math","points":3},
+        {"id":"tf","answer":false,"skill":"geo","points":2}
+    ]
+}
+
+@App
+name = Next Step grade Test
+type = REST

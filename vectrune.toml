@@ -2,7 +2,7 @@ version = 1
 
 [package]
 name = "next-step"
-version = "0.3.0"
+version = "0.4.0"
 description = "Building blocks for learner quizzes: check answers, choose the next step, score results"
 license = "MIT"
 readme = "README.md"

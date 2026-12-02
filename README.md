@@ -3,7 +3,7 @@
 Building blocks for learner quizzes in a Rune REST app: serve questions, check answers, choose the next
 step and score the result. Everything is stateless. It stores nothing and makes no AI calls.
 
-> **Not for secure exams.** Call both `check` and `score` from your own server. Count attempts and hints
+> **Not for secure exams.** Call `check`, `grade` and `score` from your own server. Count attempts and hints
 > there, and build the score from results your server received, never from results the browser sends.
 >
 > Importing this package adds these routes to your app. Before you expose it, put them behind authentication or
@@ -18,6 +18,7 @@ step and score the result. Everything is stateless. It stores nothing and makes 
 | `GET /next-step/items/{item_id}` | Returns one item with `answer` set to null |
 | `POST /next-step/check` | Checks a response on the server and returns correct, points and the next step |
 | `POST /next-step` | Chooses the next step when your app already knows if the answer was right |
+| `POST /next-step/grade` | Grades a whole quiz from the raw responses. Points never come from the caller |
 | `POST /next-step/score` | Scores results against the whole quiz: points, percent, complete, passed, points by skill |
 
 ## Install
@@ -77,7 +78,21 @@ A correct answer earns full points on any attempt, even after `remediate`.
 
 The defaults are simple starting points, not a validated teaching model.
 
-## Scoring
+## Grading a whole quiz
+
+Post every response, oldest first. The last response for each item counts.
+
+```sh
+curl http://127.0.0.1:3000/next-step/grade -d '{"answers":[{"item_id":"q1","response":4},{"item_id":"q2","response":"Paris"}]}'
+```
+
+The result has the same totals as `score`, plus `results` with `answered`, `correct` and `points` for each item in
+quiz order. It always uses the app's pass percent. A missing or null response counts as unanswered. Prefer `grade`
+to `score` unless you need partial credit or points from somewhere else.
+
+**Multi-select in any order:** write the answer as `{"a":true,"c":true}` and send the response the same way.
+
+## Scoring results you already have
 
 Post the `check` responses you collected as `answers`, oldest first. `score` reads `item_id` and `result` from
 each and ignores the rest.
@@ -109,11 +124,15 @@ curl http://127.0.0.1:3000/next-step/score -d '{"answers":[{"item_id":"q1","resu
 - **Your app keeps the records.** Learners, sessions, attempts and timers are yours to store.
 - **`check` confirms every guess.** A multiple-choice question falls to repeated guessing unless your server
   limits attempts. The caller reports `attempts` and `hints_used`.
-- **Answer matching is simple.** Text is case-sensitive and list order matters, so sort multi-select answers the
-  same way as the key. Text that looks like a number compares as a number: `"007"` and `"7.0"` both match `"7"`.
-  `"true"` does not match `true`, and an answer of `"NaN"` can never be matched.
+- **Answer matching is simple.** Text is case-sensitive and list order matters. The text `"4"` matches the number
+  `4`, and `"true"` matches `true`, but `"4.0"` does not match `4` and `"007"` does not match `"7"`.
 - **One `@Values` per package.** Vectrune's docs say two packages that define the same section conflict, so
   another package that ships `@Values` may not work beside this one. Your app's own `@Values` is fine.
+
+## Upgrading from 0.3.0
+
+0.4.0 adds `POST /next-step/grade`. `check` now compares answers the same way `grade` does: `"007"` and `"7.0"` no
+longer match `"7"`, `"4.0"` no longer matches `4`, and `"true"` now matches `true`.
 
 ## Upgrading from 0.2.0
 
