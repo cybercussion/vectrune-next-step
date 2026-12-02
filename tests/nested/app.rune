@@ -1,0 +1,16 @@
+#!RUNE
+import "../../next-step.rune"
+
+@Values
+next_step_quiz = {
+    "items": [
+        {"id":"l","answer":[3,1,2],"skill":"s","points":1},
+        {"id":"o","answer":{"a":1},"skill":"s","points":1},
+        {"id":"n","answer":[[1,"x"]],"skill":"s","points":1},
+        {"id":"t","answer":"null","skill":"s","points":1}
+    ]
+}
+
+@App
+name = Next Step nested Test
+type = REST

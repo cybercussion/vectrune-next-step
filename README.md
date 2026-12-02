@@ -53,7 +53,7 @@ Set any of these in your app's `@Values`. Yours replace the defaults.
 | `next_step_max_hints` | 2 | Wrong after this many hints: `remediate`. With 0, any wrong answer is `remediate` |
 | `next_step_pass_percent` | 70 | Lowest passing percent, 0 to 100 |
 | `next_step_allow_overrides` | false | Lets a request set its own limits |
-| `next_step_quiz_version` | `"1"` | Returned by `check` and `score`. Change it when the answer key changes |
+| `next_step_quiz_version` | `"1"` | Returned by `check`, `grade` and `score`. Change it when the answer key changes |
 | `next_step_quiz` | no items | `{"items":[...]}` |
 
 With `next_step_allow_overrides = true`, a request can set `max_attempts` and `max_hints` on
@@ -87,10 +87,12 @@ curl http://127.0.0.1:3000/next-step/grade -d '{"answers":[{"item_id":"q1","resp
 ```
 
 The result has the same totals as `score`, plus `results` with `answered`, `correct` and `points` for each item in
-quiz order. It always uses the app's pass percent. A missing or null response counts as unanswered. Prefer `grade`
+quiz order. It always uses the app's pass percent. A missing or null response counts as unanswered. Empty text `""`
+counts as answered and wrong, so leave blank form fields out. Prefer `grade`
 to `score` unless you need partial credit or points from somewhere else.
 
-**Multi-select in any order:** write the answer as `{"a":true,"c":true}` and send the response the same way.
+**Multi-select in any order:** write the answer as `{"a":true,"c":true}` and send only the picked choices the
+same way. `{"a":true,"b":false,"c":true}` does not match.
 
 ## Scoring results you already have
 
@@ -122,10 +124,13 @@ curl http://127.0.0.1:3000/next-step/score -d '{"answers":[{"item_id":"q1","resu
 ## Limits
 
 - **Your app keeps the records.** Learners, sessions, attempts and timers are yours to store.
+- **`grade` shows which answers are right for the whole quiz.** Call it once, at the end, and don't send `results`
+  to the learner if they can retry.
 - **`check` confirms every guess.** A multiple-choice question falls to repeated guessing unless your server
   limits attempts. The caller reports `attempts` and `hints_used`.
 - **Answer matching is simple.** Text is case-sensitive and list order matters. The text `"4"` matches the number
   `4`, and `"true"` matches `true`, but `"4.0"` does not match `4` and `"007"` does not match `"7"`.
+  Spaces count, so trim typed answers first.
 - **One `@Values` per package.** Vectrune's docs say two packages that define the same section conflict, so
   another package that ships `@Values` may not work beside this one. Your app's own `@Values` is fine.
 

@@ -1,0 +1,171 @@
+#!RUNE
+import "app.rune"
+
+@Test/CheckList
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"l\",\"response\":[3,1,2],\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/GradeList
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"l\",\"response\":[3,1,2]}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/CheckListFloats
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"l\",\"response\":[3.0,1.0,2.0],\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/GradeListFloats
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"l\",\"response\":[3.0,1.0,2.0]}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/CheckListOrder
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"l\",\"response\":[1,2,3],\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/GradeListOrder
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"l\",\"response\":[1,2,3]}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/CheckObject
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"o\",\"response\":{\"a\":1},\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/GradeObject
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"o\",\"response\":{\"a\":1}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/CheckObjectFloat
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"o\",\"response\":{\"a\":1.0},\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/GradeObjectFloat
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"o\",\"response\":{\"a\":1.0}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/CheckObjectOther
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"o\",\"response\":{\"a\":2},\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/GradeObjectOther
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"o\",\"response\":{\"a\":2}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/CheckNested
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"n\",\"response\":[[1,\"x\"]],\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/GradeNested
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"n\",\"response\":[[1,\"x\"]]}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/CheckNullText
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"t\",\"response\":\"null\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/GradeNullText
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"t\",\"response\":\"null\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+
+@Test/CheckRealNullIsNotNullText
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"t\",\"response\":null,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/GradeRealNullIsNotNullText
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"t\",\"response\":null}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/CheckBlankIsWrong
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"l\",\"response\":\"\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/GradeBlankIsWrong
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"l\",\"response\":\"\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 0
+
+@Test/NullTextCountsAsAnswered
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"t\",\"response\":\"null\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.answered == 1
+
+@Test/RealNullIsUnanswered
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"t\",\"response\":null}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.answered == 0
+
+@Test/BlankTextCountsAsAnswered
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"l\",\"response\":\"\"}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.answered == 1
+
+@Test/SkippedNullTextItemEarnsNothing
+run:
+    request = { method: "POST", path: "/next-step/grade", body: "{\"answers\":[{\"item_id\":\"l\",\"response\":[3,1,2]}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 1
+    assert response.body.answered == 1

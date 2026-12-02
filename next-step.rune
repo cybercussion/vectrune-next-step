@@ -156,7 +156,9 @@ run:
     if has_points == false:
         respond 500 "quiz item has no points"
     # Same comparison as grade, so both always agree.
-    verdict = { correct: check.response == item.answer }
+    given = { value: check.response }
+    known = { value: item.answer }
+    verdict = { correct: [given.value] != [null] && given.value == known.value }
     if verdict.correct == true:
         result = { item_id: wanted, correct: true, next: "advance", reason: "correct", skill: item.skill, points: item.points, max_points: item.points, attempts: check.attempts, hints_used: check.hints_used, quiz_version: next_step_quiz_version, result: { skill: item.skill, points: item.points } }
         respond 200 result
@@ -271,7 +273,8 @@ run:
     count = answers.length
     if count == 0:
         respond 400 "answers must not be empty"
-    items = next_step_quiz.items
+    # `all` puts both sides in the same number format. Raw @Values hold 3.0 where a response holds 3.
+    items = next_step_quiz.items all { src: "quiz" }
     total = items.length
     if total == 0:
         respond 500 "quiz has no items"
@@ -284,8 +287,9 @@ run:
     quiz_count = quiz_ids.length
     if quiz_count != total:
         respond 500 "quiz item ids must be unique"
+    # [x] == [null] tells the text "null" from a missing value.
     # A batch with items[i] works like a loop over the quiz.
-    item_checks = { key: "all", ready: (items[i].answer ?? null) == null ? 0 : 1, scored: (items[i].points ?? null) == null ? 0 : 1, skilled: (items[i].skill ?? null) == null ? 0 : 1, points: items[i].points ?? 0 } * total
+    item_checks = { key: "all", ready: [items[i].answer] == [null] ? 0 : 1, scored: (items[i].points ?? null) == null ? 0 : 1, skilled: [items[i].skill] == [null] ? 0 : 1, points: items[i].points ?? 0 } * total
     ready = summarize item_checks by key sum ready
     if ready[0].sum != total:
         respond 500 "every quiz item needs an answer"
@@ -309,7 +313,7 @@ run:
     aligned_count = aligned.length
     if aligned_count != total:
         respond 400 "answers contain an unknown item_id"
-    results = { item_id: items[i].id, skill: items[i].skill, answered: aligned[i].last != null, correct: aligned[i].last == items[i].answer, points: aligned[i].last == items[i].answer ? items[i].points : 0, max_points: items[i].points } * total
+    results = { item_id: items[i].id, skill: items[i].skill, answered: [aligned[i].last] != [null], correct: [aligned[i].last] != [null] && aligned[i].last == items[i].answer, points: ([aligned[i].last] != [null] && aligned[i].last == items[i].answer) ? items[i].points : 0, max_points: items[i].points } * total
     tally = { key: "all", answered: results[i].answered ? 1 : 0, points: results[i].points } * total
     answered_sum = summarize tally by key sum answered
     earned_sum = summarize tally by key sum points
