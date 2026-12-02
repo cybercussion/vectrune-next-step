@@ -1,0 +1,131 @@
+#!RUNE
+import "app.rune"
+
+@Test/AppOverridesConfig
+run:
+    request = { method: "GET", path: "/next-step/config" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.max_attempts == 5
+    assert response.body.max_hints == 4
+    assert response.body.pass_percent == 50
+    assert response.body.allow_overrides == false
+
+@Test/AppLimitAppliesToNextStep
+run:
+    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":4,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.next == "hint"
+
+@Test/RequestLimitIgnoredWhenOff
+run:
+    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":2,\"hints_used\":0,\"max_attempts\":1}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.next == "hint"
+
+@Test/RequestPassPercentIgnoredWhenOff
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"a\",\"points\":1,\"max_points\":2}],\"pass_percent\":90}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.pass_percent == 50
+    assert response.body.passed == true
+
+@Test/ItemHidesAnswer
+run:
+    request = { method: "GET", path: "/next-step/items/q1" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.id == "q1"
+    assert response.body.answer == null
+
+@Test/ItemListHidesAnswers
+run:
+    request = { method: "GET", path: "/next-step/items" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body[0].answer == null
+    assert response.body[1].answer == null
+
+@Test/CorrectAnswerEarnsPoints
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":4,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+    assert response.body.next == "advance"
+    assert response.body.points == 2
+    assert response.body.max_points == 2
+
+@Test/WrongAnswerGetsHint
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":5,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+    assert response.body.next == "hint"
+    assert response.body.points == 0
+    assert response.body.max_points == 2
+
+@Test/WrongAnswerOutOfAttempts
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":5,\"attempts\":5,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.next == "remediate"
+    assert response.body.reason == "attempts"
+
+@Test/WrongAnswerOutOfHints
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":5,\"attempts\":1,\"hints_used\":4}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.next == "remediate"
+    assert response.body.reason == "hints"
+
+@Test/TextIsCaseSensitive
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q2\",\"response\":\"paris\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/ResponseIsNotAnExpression
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q2\",\"response\":\"expected\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/NullResponseIsWrong
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q2\",\"response\":null,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/RejectsMissingResponse
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsZeroAttemptCheck
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":4,\"attempts\":0,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/UnknownItem
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"zz\",\"response\":4,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 404
+
+@Test/ItemWithoutAnswerFails
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"noanswer\",\"response\":null,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 500

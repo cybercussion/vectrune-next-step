@@ -15,48 +15,71 @@ style = usage
 view:
     main:
         h1 "Vectrune Next Step"
-        p .lead "Choose what a learner does next after an answer. POST /next-step returns advance, hint or remediate. It stores nothing."
+        p .lead "Building blocks for learner quizzes: serve questions, check answers, choose the next step and score the result. It stores nothing."
         nav aria-label="Project links":
             a href=https://vectrune.com/artifacts/ "Add-on catalog"
             a href=https://github.com/cybercussion/vectrune-next-step "Source"
         section:
             h2 "CLI"
-            p "From your app project, use Vectrune 0.3.14 or later."
+            p "From your app project, use Vectrune 0.3.15 or later."
             pre:
                 code "vectrune deps add next-step"
         section:
             h2 "Rune import"
+            p "Set your own limits and quiz items in @Values."
             pre:
                 code "import \"pkg:next-step/next-step.rune\""
                 code ""
+                code "@Values"
+                code "next_step_max_attempts = 4"
+                code ""
                 code "@App"
-                code "name = My API"
+                code "name = My Quiz"
                 code "type = REST"
                 code "port = 3000"
         section:
-            h2 "Rules"
-            p "The first rule that matches wins."
+            h2 "Endpoints"
             dl:
-                dt "Correct answer"
-                dd "advance"
-                dt "Wrong, 3 or more attempts"
-                dd "remediate"
-                dt "Wrong, 2 or more hints used"
-                dd "remediate"
-                dt "Wrong otherwise"
-                dd "hint"
+                dt:
+                    code "GET /next-step/config"
+                dd "Shows the limits in use."
+                dt:
+                    code "GET /next-step/items"
+                dd "Lists quiz items without their answers."
+                dt:
+                    code "GET /next-step/items/ID"
+                dd "Returns one item without its answer."
+                dt:
+                    code "POST /next-step/check"
+                dd "Checks a response and returns correct, points and the next step."
+                dt:
+                    code "POST /next-step"
+                dd "Returns advance, hint or remediate."
+                dt:
+                    code "POST /next-step/score"
+                dd "Totals points, percent, pass or fail, and points by skill."
+        section:
+            h2 "Configuration"
+            dl:
+                dt:
+                    code "next_step_max_attempts"
+                dd "Default 3."
+                dt:
+                    code "next_step_max_hints"
+                dd "Default 2."
+                dt:
+                    code "next_step_pass_percent"
+                dd "Default 70."
+                dt:
+                    code "next_step_allow_overrides"
+                dd "Default true. Lets a request set its own limits."
+                dt:
+                    code "next_step_quiz"
+                dd "Your quiz items. The README shows the format."
         section:
             h2 "Sections and builtins"
-            dl:
-                dt:
-                    code "@Route/POST/next-step"
-                dd "Takes correct, attempts and hints_used. Missing or mistyped fields, attempts below 1 and negative hints return HTTP 400."
-                dt:
-                    code "@Schema/NextStepAnswer"
-                dd "The request shape. Section names are shared across imports."
-                dt "Builtins and package commands"
-                dd "Uses the core verify and respond builtins. Adds no builtins or CLI subcommands."
-            p .notice "The limits are simple fixed defaults, not a validated teaching model. Copy the file to change them."
+            p "Adds @Values, the routes above and schemas that start with NextStep. Uses the core verify, summarize, is-set and respond builtins. Adds no builtins or CLI subcommands."
+            p .notice "Not for secure exams. The caller reports attempts, hints and points, so add your own authentication and storage."
 
 @Style/usage
 rules:

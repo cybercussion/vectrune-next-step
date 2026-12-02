@@ -1,0 +1,19 @@
+#!RUNE
+import "../../next-step.rune"
+
+@Values
+next_step_max_attempts = 5
+next_step_max_hints = 4
+next_step_pass_percent = 50
+next_step_allow_overrides = false
+next_step_quiz = {
+    "items": [
+        {"id":"q1","prompt":"2 + 2?","answer":4,"skill":"math","points":2},
+        {"id":"q2","prompt":"Capital of France?","answer":"Paris","skill":"geography","points":1},
+        {"id":"noanswer","prompt":"Broken","skill":"math","points":1}
+    ]
+}
+
+@App
+name = Next Step Quiz Test
+type = REST

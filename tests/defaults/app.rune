@@ -1,5 +1,5 @@
 #!RUNE
-import "../next-step.rune"
+import "../../next-step.rune"
 
 @App
 name = Next Step Package Test

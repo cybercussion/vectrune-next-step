@@ -1,0 +1,30 @@
+#!RUNE
+import "../next-step.rune"
+
+@Values
+next_step_max_attempts = 2
+next_step_quiz = {
+    "items": [
+        {
+            "id": "q1",
+            "prompt": "What is 2 + 2?",
+            "choices": [3,4,5],
+            "answer": 4,
+            "skill": "math",
+            "points": 2
+        },
+        {
+            "id": "q2",
+            "prompt": "What is the capital of France?",
+            "answer": "Paris",
+            "skill": "geography",
+            "points": 1
+        }
+    ]
+}
+
+@App
+name = Quiz Example
+type = REST
+host = 127.0.0.1
+port = 3000

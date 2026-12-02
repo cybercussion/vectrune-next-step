@@ -2,14 +2,14 @@ version = 1
 
 [package]
 name = "next-step"
-version = "0.1.0"
-description = "Choose what a learner does next after an answer"
+version = "0.2.0"
+description = "Building blocks for learner quizzes: check answers, choose the next step, score results"
 license = "MIT"
 readme = "README.md"
-keywords = ["rest", "learning", "rules"]
+keywords = ["rest", "learning", "quiz", "scoring"]
 
 [compatibility]
-vectrune = ">=0.3.14"
+vectrune = ">=0.3.15"
 hosts = ["native"]
 app_types = ["REST"]
 

@@ -1,9 +1,44 @@
 #!RUNE
 
+# Defaults. Override any of these in your app's own @Values section.
+@Values
+next_step_max_attempts = 3
+next_step_max_hints = 2
+next_step_pass_percent = 70
+next_step_allow_overrides = true
+next_step_quiz = {"items":[]}
+
 @Schema/NextStepAnswer
 correct = bool
 attempts = number
 hints_used = number
+
+@Schema/NextStepCheck
+item_id = string
+attempts = number
+hints_used = number
+
+@Schema/NextStepMaxAttempts
+max_attempts = number
+
+@Schema/NextStepMaxHints
+max_hints = number
+
+@Schema/NextStepPassPercent
+pass_percent = number
+
+@Schema/NextStepScoredAnswer
+skill = string
+points = number
+max_points = number
+
+@Schema/NextStepScore
+answers = [NextStepScoredAnswer]
+
+@Route/GET/next-step/config
+run:
+    result = { max_attempts: next_step_max_attempts, max_hints: next_step_max_hints, pass_percent: next_step_pass_percent, allow_overrides: next_step_allow_overrides }
+    respond 200 result
 
 @Route/POST/next-step
 run:
@@ -12,14 +47,117 @@ run:
         respond 400 "attempts must be 1 or more"
     if answer.hints_used < 0:
         respond 400 "hints_used must be 0 or more"
+    max_attempts = next_step_max_attempts
+    max_hints = next_step_max_hints
+    if next_step_allow_overrides == true:
+        has_max_attempts = is-set answer.max_attempts
+        if has_max_attempts == true:
+            verify body as NextStepMaxAttempts into limit
+            max_attempts = limit.max_attempts
+        has_max_hints = is-set answer.max_hints
+        if has_max_hints == true:
+            verify body as NextStepMaxHints into limit
+            max_hints = limit.max_hints
+    if max_attempts < 1:
+        respond 400 "max_attempts must be 1 or more"
+    if max_hints < 1:
+        respond 400 "max_hints must be 1 or more"
     if answer.correct == true:
         result = { next: "advance", reason: "correct" }
         respond 200 result
-    if answer.attempts >= 3:
+    if answer.attempts >= max_attempts:
         result = { next: "remediate", reason: "attempts" }
         respond 200 result
-    if answer.hints_used >= 2:
+    if answer.hints_used >= max_hints:
         result = { next: "remediate", reason: "hints" }
         respond 200 result
     result = { next: "hint", reason: "try_again" }
+    respond 200 result
+
+@Route/GET/next-step/items
+run:
+    items = next_step_quiz.items
+    safe = items all { answer: null }
+    respond 200 safe
+
+@Route/GET/next-step/items/{item_id}
+run:
+    items = next_step_quiz.items
+    item = items.find it.id == item_id
+    if item == null:
+        respond 404 "item not found"
+    safe = item with { answer: null }
+    respond 200 safe
+
+@Route/POST/next-step/check
+run:
+    verify body as NextStepCheck into check
+    has_response = is-set check.response
+    if has_response == false:
+        respond 400 "response is required"
+    if check.attempts < 1:
+        respond 400 "attempts must be 1 or more"
+    if check.hints_used < 0:
+        respond 400 "hints_used must be 0 or more"
+    items = next_step_quiz.items
+    wanted = check.item_id
+    item = items.find it.id == wanted
+    if item == null:
+        respond 404 "item not found"
+    has_answer = is-set item.answer
+    has_skill = is-set item.skill
+    has_points = is-set item.points
+    if has_answer == false:
+        respond 500 "quiz item has no answer"
+    if has_skill == false:
+        respond 500 "quiz item has no skill"
+    if has_points == false:
+        respond 500 "quiz item has no points"
+    given = check.response
+    expected = item.answer
+    if given == expected:
+        result = { item_id: wanted, correct: true, next: "advance", reason: "correct", skill: item.skill, points: item.points, max_points: item.points }
+        respond 200 result
+    if check.attempts >= next_step_max_attempts:
+        result = { item_id: wanted, correct: false, next: "remediate", reason: "attempts", skill: item.skill, points: 0, max_points: item.points }
+        respond 200 result
+    if check.hints_used >= next_step_max_hints:
+        result = { item_id: wanted, correct: false, next: "remediate", reason: "hints", skill: item.skill, points: 0, max_points: item.points }
+        respond 200 result
+    result = { item_id: wanted, correct: false, next: "hint", reason: "try_again", skill: item.skill, points: 0, max_points: item.points }
+    respond 200 result
+
+@Route/POST/next-step/score
+run:
+    verify body as NextStepScore into score
+    answers = score.answers
+    count = answers.length
+    if count == 0:
+        respond 400 "answers must not be empty"
+    pass_percent = next_step_pass_percent
+    if next_step_allow_overrides == true:
+        has_pass_percent = is-set score.pass_percent
+        if has_pass_percent == true:
+            verify body as NextStepPassPercent into limit
+            pass_percent = limit.pass_percent
+    skill_earned = summarize answers by skill sum points
+    skill_possible = summarize answers by skill sum max_points
+    skill_lowest = summarize answers by skill min points
+    # Totals come from the grouped rows, so extra request fields can't split them.
+    earned_total = summarize skill_earned by total sum sum
+    possible_total = summarize skill_possible by total sum sum
+    lowest = summarize skill_lowest by total min min
+    earned = earned_total[0].sum
+    possible = possible_total[0].sum
+    if lowest[0].min < 0:
+        respond 400 "points must be 0 or more"
+    if possible <= 0:
+        respond 400 "max_points must add up to more than 0"
+    if earned > possible:
+        respond 400 "points must not exceed max_points"
+    percent = earned * 100 / possible
+    passed = false
+    if percent >= pass_percent:
+        passed = true
+    result = { count: count, earned: earned, possible: possible, percent: percent, pass_percent: pass_percent, passed: passed, skill_earned: skill_earned, skill_possible: skill_possible }
     respond 200 result
