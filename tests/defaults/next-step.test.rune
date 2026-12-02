@@ -95,45 +95,15 @@ run:
     assert response.body.max_attempts == 3
     assert response.body.max_hints == 2
     assert response.body.pass_percent == 70
+    assert response.body.allow_overrides == false
+    assert response.body.quiz_version == "1"
 
-@Test/RequestRaisesAttempts
+@Test/RequestLimitsIgnoredByDefault
 run:
-    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":3,\"hints_used\":0,\"max_attempts\":4}" }
+    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":0,\"max_attempts\":1}" }
     response = test-request request
     assert response.status == 200
     assert response.body.next == "hint"
-
-@Test/RequestLowersAttempts
-run:
-    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":2,\"hints_used\":0,\"max_attempts\":2}" }
-    response = test-request request
-    assert response.status == 200
-    assert response.body.next == "remediate"
-
-@Test/RequestRaisesHints
-run:
-    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":2,\"max_hints\":3}" }
-    response = test-request request
-    assert response.status == 200
-    assert response.body.next == "hint"
-
-@Test/RejectsTextLimit
-run:
-    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":0,\"max_attempts\":\"x\"}" }
-    response = test-request request
-    assert response.status == 400
-
-@Test/RejectsZeroLimit
-run:
-    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":0,\"max_attempts\":0}" }
-    response = test-request request
-    assert response.status == 400
-
-@Test/RejectsZeroHintLimit
-run:
-    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":0,\"max_hints\":0}" }
-    response = test-request request
-    assert response.status == 400
 
 @Test/EmptyQuizHasNoItem
 run:
@@ -141,74 +111,8 @@ run:
     response = test-request request
     assert response.status == 404
 
-@Test/ScoreAddsUp
+@Test/EmptyQuizCannotBeScored
 run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"a\",\"points\":2,\"max_points\":2},{\"skill\":\"b\",\"points\":1,\"max_points\":2}]}" }
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"a\",\"points\":1}}]}" }
     response = test-request request
-    assert response.status == 200
-    assert response.body.earned == 3
-    assert response.body.possible == 4
-    assert response.body.percent == 75
-    assert response.body.passed == true
-
-@Test/ScoreBelowPass
-run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"a\",\"points\":1,\"max_points\":2}]}" }
-    response = test-request request
-    assert response.status == 200
-    assert response.body.percent == 50
-    assert response.body.passed == false
-
-@Test/ScoreExactlyAtPass
-run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"a\",\"points\":7,\"max_points\":10}]}" }
-    response = test-request request
-    assert response.status == 200
-    assert response.body.percent == 70
-    assert response.body.passed == true
-
-@Test/RequestLowersPassPercent
-run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"a\",\"points\":1,\"max_points\":2}],\"pass_percent\":50}" }
-    response = test-request request
-    assert response.status == 200
-    assert response.body.passed == true
-
-@Test/ExtraFieldsCannotSplitTotals
-run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"a\",\"points\":1,\"max_points\":1,\"total\":\"x\"},{\"skill\":\"a\",\"points\":0,\"max_points\":9,\"total\":\"y\"}]}" }
-    response = test-request request
-    assert response.status == 200
-    assert response.body.possible == 10
-    assert response.body.percent == 10
-    assert response.body.passed == false
-
-@Test/RejectsNoAnswers
-run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[]}" }
-    response = test-request request
-    assert response.status == 400
-
-@Test/RejectsNegativePoints
-run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"a\",\"points\":-1,\"max_points\":1},{\"skill\":\"b\",\"points\":1,\"max_points\":1}]}" }
-    response = test-request request
-    assert response.status == 400
-
-@Test/RejectsZeroPossible
-run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"a\",\"points\":0,\"max_points\":0}]}" }
-    response = test-request request
-    assert response.status == 400
-
-@Test/RejectsTooManyPoints
-run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"a\",\"points\":3,\"max_points\":1}]}" }
-    response = test-request request
-    assert response.status == 400
-
-@Test/RejectsMissingSkill
-run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"points\":1,\"max_points\":1}]}" }
-    response = test-request request
-    assert response.status == 400
+    assert response.status == 500

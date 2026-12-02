@@ -1,0 +1,9 @@
+#!RUNE
+import "../../next-step.rune"
+
+@Values
+next_step_quiz = {"items":[{"id":"q1","skill":"math","points":1}]}
+
+@App
+name = Next Step Missing Answer Test
+type = REST

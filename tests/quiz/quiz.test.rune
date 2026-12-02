@@ -8,8 +8,8 @@ run:
     assert response.status == 200
     assert response.body.max_attempts == 5
     assert response.body.max_hints == 4
-    assert response.body.pass_percent == 50
-    assert response.body.allow_overrides == false
+    assert response.body.pass_percent == 75
+    assert response.body.quiz_version == "v7"
 
 @Test/AppLimitAppliesToNextStep
 run:
@@ -18,20 +18,13 @@ run:
     assert response.status == 200
     assert response.body.next == "hint"
 
-@Test/RequestLimitIgnoredWhenOff
+@Test/RequestPassPercentIgnoredByDefault
 run:
-    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":2,\"hints_used\":0,\"max_attempts\":1}" }
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":0}},{\"item_id\":\"q2\",\"result\":{\"skill\":\"geography\",\"points\":0}},{\"item_id\":\"q3\",\"result\":{\"skill\":\"math\",\"points\":0}}],\"pass_percent\":0}" }
     response = test-request request
     assert response.status == 200
-    assert response.body.next == "hint"
-
-@Test/RequestPassPercentIgnoredWhenOff
-run:
-    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"a\",\"points\":1,\"max_points\":2}],\"pass_percent\":90}" }
-    response = test-request request
-    assert response.status == 200
-    assert response.body.pass_percent == 50
-    assert response.body.passed == true
+    assert response.body.pass_percent == 75
+    assert response.body.passed == false
 
 @Test/ItemHidesAnswer
 run:
@@ -51,13 +44,19 @@ run:
 
 @Test/CorrectAnswerEarnsPoints
 run:
-    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":4,\"attempts\":1,\"hints_used\":0}" }
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":4,\"attempts\":2,\"hints_used\":1}" }
     response = test-request request
     assert response.status == 200
     assert response.body.correct == true
     assert response.body.next == "advance"
+    assert response.body.skill == "math"
     assert response.body.points == 2
     assert response.body.max_points == 2
+    assert response.body.attempts == 2
+    assert response.body.hints_used == 1
+    assert response.body.quiz_version == "v7"
+    assert response.body.result.points == 2
+    assert response.body.result.skill == "math"
 
 @Test/WrongAnswerGetsHint
 run:
@@ -67,7 +66,7 @@ run:
     assert response.body.correct == false
     assert response.body.next == "hint"
     assert response.body.points == 0
-    assert response.body.max_points == 2
+    assert response.body.result.points == 0
 
 @Test/WrongAnswerOutOfAttempts
 run:
@@ -124,8 +123,125 @@ run:
     response = test-request request
     assert response.status == 404
 
-@Test/ItemWithoutAnswerFails
+@Test/SkippedQuestionsCountAgainstTheQuiz
 run:
-    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"noanswer\",\"response\":null,\"attempts\":1,\"hints_used\":0}" }
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":2}}]}" }
     response = test-request request
-    assert response.status == 500
+    assert response.status == 200
+    assert response.body.answered == 1
+    assert response.body.total == 3
+    assert response.body.complete == false
+    assert response.body.earned == 2
+    assert response.body.possible == 4
+    assert response.body.percent == 50
+    assert response.body.scaled == 0.5
+    assert response.body.passed == false
+
+@Test/HighScoreStillNeedsAllAnswers
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":2}},{\"item_id\":\"q3\",\"result\":{\"skill\":\"math\",\"points\":1}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.percent == 75
+    assert response.body.complete == false
+    assert response.body.passed == false
+
+@Test/RetryCountsOnceWrongThenRight
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":0}},{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":2}},{\"item_id\":\"q2\",\"result\":{\"skill\":\"geography\",\"points\":1}},{\"item_id\":\"q3\",\"result\":{\"skill\":\"math\",\"points\":1}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.answered == 3
+    assert response.body.earned == 4
+    assert response.body.percent == 100
+    assert response.body.passed == true
+
+@Test/LastResultCounts
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":2}},{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":0}},{\"item_id\":\"q2\",\"result\":{\"skill\":\"geography\",\"points\":1}},{\"item_id\":\"q3\",\"result\":{\"skill\":\"math\",\"points\":1}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 2
+    assert response.body.percent == 50
+    assert response.body.passed == false
+
+@Test/CompleteBelowPassFails
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":0}},{\"item_id\":\"q2\",\"result\":{\"skill\":\"geography\",\"points\":0}},{\"item_id\":\"q3\",\"result\":{\"skill\":\"math\",\"points\":1}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.complete == true
+    assert response.body.percent == 25
+    assert response.body.passed == false
+
+@Test/ExactlyAtPassPasses
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":2}},{\"item_id\":\"q2\",\"result\":{\"skill\":\"geography\",\"points\":0}},{\"item_id\":\"q3\",\"result\":{\"skill\":\"math\",\"points\":1}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.percent == 75
+    assert response.body.passed == true
+
+@Test/PointsBySkillUseTheQuiz
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":2}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.skill_earned[0].sum == 2
+    assert response.body.skill_possible[0].sum == 3
+
+@Test/CheckResponseCanBePostedAsIs
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"correct\":true,\"skill\":\"math\",\"points\":2,\"max_points\":2,\"quiz_version\":\"v7\",\"result\":{\"skill\":\"math\",\"points\":2}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.earned == 2
+
+@Test/RejectsUnknownItem
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"zz\",\"result\":{\"skill\":\"math\",\"points\":1}}]}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsTooManyPoints
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":3}}]}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsOverrunOffsetByOthers
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":3}},{\"item_id\":\"q2\",\"result\":{\"skill\":\"geography\",\"points\":0}},{\"item_id\":\"q3\",\"result\":{\"skill\":\"math\",\"points\":0}}]}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsNegativePoints
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":-1}},{\"item_id\":\"q2\",\"result\":{\"skill\":\"geography\",\"points\":1}}]}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsWrongSkill
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"geography\",\"points\":2}}]}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsNoAnswers
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[]}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsOldShape
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"skill\":\"math\",\"points\":2,\"max_points\":2}]}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/UnknownItemCannotCompleteTheQuiz
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":2}},{\"item_id\":\"q3\",\"result\":{\"skill\":\"math\",\"points\":1}},{\"item_id\":\"zz\",\"result\":{\"skill\":\"math\",\"points\":0}}]}" }
+    response = test-request request
+    assert response.status == 400
+    assert response.text == "answers contain an unknown item_id"

@@ -1,0 +1,82 @@
+#!RUNE
+import "app.rune"
+
+@Test/RequestRaisesHints
+run:
+    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":0,\"max_hints\":2}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.next == "hint"
+
+@Test/ZeroHintsGoesToRemediate
+run:
+    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.next == "remediate"
+    assert response.body.reason == "hints"
+
+@Test/ZeroHintsMatchesInCheck
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":5,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.next == "remediate"
+    assert response.body.reason == "hints"
+
+@Test/RequestRaisesAttempts
+run:
+    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":3,\"hints_used\":0,\"max_attempts\":4,\"max_hints\":2}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.next == "hint"
+
+@Test/RequestLowersPassPercent
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":0.5}}],\"pass_percent\":50}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.passed == true
+
+@Test/ExactDecimalPassMark
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":0.55}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.passed == true
+
+@Test/RejectsPassPercentOver100
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":1}}],\"pass_percent\":101}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsNegativePassPercent
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":1}}],\"pass_percent\":-1}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsTextPassPercent
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":1}}],\"pass_percent\":\"x\"}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsTextLimit
+run:
+    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":0,\"max_attempts\":\"x\"}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsZeroLimit
+run:
+    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":0,\"max_attempts\":0}" }
+    response = test-request request
+    assert response.status == 400
+
+@Test/RejectsNegativeHints
+run:
+    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":0,\"max_hints\":-1}" }
+    response = test-request request
+    assert response.status == 400

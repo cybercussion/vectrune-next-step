@@ -1,0 +1,79 @@
+#!RUNE
+import "app.rune"
+
+@Test/NegativeAnswerIsCorrect
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":-1,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/NegativeAnswerWrongValue
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":-2,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/PositiveDoesNotMatchNegative
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":1,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/NegativeResponseIsWrong
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q4\",\"response\":-5,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/ZeroIsCorrect
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q2\",\"response\":0,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/FalseIsCorrect
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q3\",\"response\":false,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/ZeroIsNotFalse
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q3\",\"response\":0,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/BlankIsWrong
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q4\",\"response\":\"\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/NegativeDecimalIsWrong
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":-1.5,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/NullIsNotFalse
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q3\",\"response\":null,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/NullIsNotZero
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q2\",\"response\":null,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false

@@ -1,0 +1,12 @@
+#!RUNE
+import "../../next-step.rune"
+
+@Values
+next_step_allow_overrides = true
+next_step_max_hints = 0
+next_step_pass_percent = 55
+next_step_quiz = {"items":[{"id":"q1","answer":4,"skill":"math","points":1}]}
+
+@App
+name = Next Step Overrides Test
+type = REST

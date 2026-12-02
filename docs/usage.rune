@@ -57,7 +57,7 @@ view:
                 dd "Returns advance, hint or remediate."
                 dt:
                     code "POST /next-step/score"
-                dd "Totals points, percent, pass or fail, and points by skill."
+                dd "Scores results against the whole quiz. Skipped questions earn 0, and each question counts once."
         section:
             h2 "Configuration"
             dl:
@@ -72,14 +72,14 @@ view:
                 dd "Default 70."
                 dt:
                     code "next_step_allow_overrides"
-                dd "Default true. Lets a request set its own limits."
+                dd "Default false. Lets a request set its own limits."
                 dt:
                     code "next_step_quiz"
                 dd "Your quiz items. The README shows the format."
         section:
             h2 "Sections and builtins"
             p "Adds @Values, the routes above and schemas that start with NextStep. Uses the core verify, summarize, is-set and respond builtins. Adds no builtins or CLI subcommands."
-            p .notice "Not for secure exams. The caller reports attempts, hints and points, so add your own authentication and storage."
+            p .notice "Not for secure exams. Call check and score from your own server, and never trust results the browser sends."
 
 @Style/usage
 rules:

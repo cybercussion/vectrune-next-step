@@ -1,0 +1,20 @@
+#!RUNE
+import "app.rune"
+
+@Test/BadAttemptLimitFailsNextStep
+run:
+    request = { method: "POST", path: "/next-step", body: "{\"correct\":false,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 500
+
+@Test/BadAttemptLimitFailsCheck
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":1,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 500
+
+@Test/DuplicateItemIdsFailScore
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":1}}]}" }
+    response = test-request request
+    assert response.status == 500

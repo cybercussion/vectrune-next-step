@@ -5,7 +5,8 @@
 next_step_max_attempts = 3
 next_step_max_hints = 2
 next_step_pass_percent = 70
-next_step_allow_overrides = true
+next_step_allow_overrides = false
+next_step_quiz_version = "1"
 next_step_quiz = {"items":[]}
 
 @Schema/NextStepAnswer
@@ -27,17 +28,20 @@ max_hints = number
 @Schema/NextStepPassPercent
 pass_percent = number
 
-@Schema/NextStepScoredAnswer
+@Schema/NextStepResult
 skill = string
 points = number
-max_points = number
+
+@Schema/NextStepScoredAnswer
+item_id = string
+result = NextStepResult
 
 @Schema/NextStepScore
 answers = [NextStepScoredAnswer]
 
 @Route/GET/next-step/config
 run:
-    result = { max_attempts: next_step_max_attempts, max_hints: next_step_max_hints, pass_percent: next_step_pass_percent, allow_overrides: next_step_allow_overrides }
+    result = { max_attempts: next_step_max_attempts, max_hints: next_step_max_hints, pass_percent: next_step_pass_percent, allow_overrides: next_step_allow_overrides, quiz_version: next_step_quiz_version }
     respond 200 result
 
 @Route/POST/next-step
@@ -47,21 +51,32 @@ run:
         respond 400 "attempts must be 1 or more"
     if answer.hints_used < 0:
         respond 400 "hints_used must be 0 or more"
+    if next_step_max_attempts < 1:
+        respond 500 "next_step_max_attempts must be 1 or more"
+    if next_step_max_hints < 0:
+        respond 500 "next_step_max_hints must be 0 or more"
     max_attempts = next_step_max_attempts
     max_hints = next_step_max_hints
     if next_step_allow_overrides == true:
-        has_max_attempts = is-set answer.max_attempts
+        # On 0.3.15, is-set fails when the value is a negative number, so try ?? first.
+        probe = { value: answer.max_attempts ?? "__unset__" }
+        has_max_attempts = true
+        if probe.value == "__unset__":
+            has_max_attempts = is-set answer.max_attempts
         if has_max_attempts == true:
             verify body as NextStepMaxAttempts into limit
             max_attempts = limit.max_attempts
-        has_max_hints = is-set answer.max_hints
+        probe = { value: answer.max_hints ?? "__unset__" }
+        has_max_hints = true
+        if probe.value == "__unset__":
+            has_max_hints = is-set answer.max_hints
         if has_max_hints == true:
             verify body as NextStepMaxHints into limit
             max_hints = limit.max_hints
     if max_attempts < 1:
         respond 400 "max_attempts must be 1 or more"
-    if max_hints < 1:
-        respond 400 "max_hints must be 1 or more"
+    if max_hints < 0:
+        respond 400 "max_hints must be 0 or more"
     if answer.correct == true:
         result = { next: "advance", reason: "correct" }
         respond 200 result
@@ -92,21 +107,37 @@ run:
 @Route/POST/next-step/check
 run:
     verify body as NextStepCheck into check
-    has_response = is-set check.response
+    probe = { value: check.response ?? "__unset__" }
+    has_response = true
+    if probe.value == "__unset__":
+        has_response = is-set check.response
     if has_response == false:
         respond 400 "response is required"
     if check.attempts < 1:
         respond 400 "attempts must be 1 or more"
     if check.hints_used < 0:
         respond 400 "hints_used must be 0 or more"
+    if next_step_max_attempts < 1:
+        respond 500 "next_step_max_attempts must be 1 or more"
+    if next_step_max_hints < 0:
+        respond 500 "next_step_max_hints must be 0 or more"
     items = next_step_quiz.items
     wanted = check.item_id
     item = items.find it.id == wanted
     if item == null:
         respond 404 "item not found"
-    has_answer = is-set item.answer
-    has_skill = is-set item.skill
-    has_points = is-set item.points
+    probe = { value: item.answer ?? "__unset__" }
+    has_answer = true
+    if probe.value == "__unset__":
+        has_answer = is-set item.answer
+    probe = { value: item.skill ?? "__unset__" }
+    has_skill = true
+    if probe.value == "__unset__":
+        has_skill = is-set item.skill
+    probe = { value: item.points ?? "__unset__" }
+    has_points = true
+    if probe.value == "__unset__":
+        has_points = is-set item.points
     if has_answer == false:
         respond 500 "quiz item has no answer"
     if has_skill == false:
@@ -116,15 +147,15 @@ run:
     given = check.response
     expected = item.answer
     if given == expected:
-        result = { item_id: wanted, correct: true, next: "advance", reason: "correct", skill: item.skill, points: item.points, max_points: item.points }
+        result = { item_id: wanted, correct: true, next: "advance", reason: "correct", skill: item.skill, points: item.points, max_points: item.points, attempts: check.attempts, hints_used: check.hints_used, quiz_version: next_step_quiz_version, result: { skill: item.skill, points: item.points } }
         respond 200 result
     if check.attempts >= next_step_max_attempts:
-        result = { item_id: wanted, correct: false, next: "remediate", reason: "attempts", skill: item.skill, points: 0, max_points: item.points }
+        result = { item_id: wanted, correct: false, next: "remediate", reason: "attempts", skill: item.skill, points: 0, max_points: item.points, attempts: check.attempts, hints_used: check.hints_used, quiz_version: next_step_quiz_version, result: { skill: item.skill, points: 0 } }
         respond 200 result
     if check.hints_used >= next_step_max_hints:
-        result = { item_id: wanted, correct: false, next: "remediate", reason: "hints", skill: item.skill, points: 0, max_points: item.points }
+        result = { item_id: wanted, correct: false, next: "remediate", reason: "hints", skill: item.skill, points: 0, max_points: item.points, attempts: check.attempts, hints_used: check.hints_used, quiz_version: next_step_quiz_version, result: { skill: item.skill, points: 0 } }
         respond 200 result
-    result = { item_id: wanted, correct: false, next: "hint", reason: "try_again", skill: item.skill, points: 0, max_points: item.points }
+    result = { item_id: wanted, correct: false, next: "hint", reason: "try_again", skill: item.skill, points: 0, max_points: item.points, attempts: check.attempts, hints_used: check.hints_used, quiz_version: next_step_quiz_version, result: { skill: item.skill, points: 0 } }
     respond 200 result
 
 @Route/POST/next-step/score
@@ -134,30 +165,78 @@ run:
     count = answers.length
     if count == 0:
         respond 400 "answers must not be empty"
+    items = next_step_quiz.items
+    total = items.length
+    if total == 0:
+        respond 500 "quiz has no items"
     pass_percent = next_step_pass_percent
+    if pass_percent < 0:
+        respond 500 "next_step_pass_percent must be 0 to 100"
+    if pass_percent > 100:
+        respond 500 "next_step_pass_percent must be 0 to 100"
     if next_step_allow_overrides == true:
-        has_pass_percent = is-set score.pass_percent
+        probe = { value: score.pass_percent ?? "__unset__" }
+        has_pass_percent = true
+        if probe.value == "__unset__":
+            has_pass_percent = is-set score.pass_percent
         if has_pass_percent == true:
             verify body as NextStepPassPercent into limit
             pass_percent = limit.pass_percent
-    skill_earned = summarize answers by skill sum points
-    skill_possible = summarize answers by skill sum max_points
-    skill_lowest = summarize answers by skill min points
-    # Totals come from the grouped rows, so extra request fields can't split them.
-    earned_total = summarize skill_earned by total sum sum
-    possible_total = summarize skill_possible by total sum sum
-    lowest = summarize skill_lowest by total min min
-    earned = earned_total[0].sum
-    possible = possible_total[0].sum
-    if lowest[0].min < 0:
-        respond 400 "points must be 0 or more"
+    if pass_percent < 0:
+        respond 400 "pass_percent must be 0 to 100"
+    if pass_percent > 100:
+        respond 400 "pass_percent must be 0 to 100"
+    # One row per quiz item, with its points in `max`. Duplicate ids would merge.
+    quiz_points = summarize items by id max points
+    quiz_count = quiz_points.length
+    if quiz_count != total:
+        respond 500 "quiz item ids must be unique"
+    quiz_low = summarize quiz_points by total_ min max
+    if quiz_low[0].min < 0:
+        respond 500 "quiz item points must be 0 or more"
+    quiz_sum = summarize quiz_points by total_ sum max
+    possible = quiz_sum[0].sum
     if possible <= 0:
-        respond 400 "max_points must add up to more than 0"
-    if earned > possible:
-        respond 400 "points must not exceed max_points"
+        respond 500 "quiz points must add up to more than 0"
+    # One row per answered item. The last result sent for an item counts.
+    final = summarize answers by item_id last result
+    answered = final.length
+    answer_points = summarize final by group max last.points
+    low = summarize answer_points by total_ min max
+    if low[0].min < 0:
+        respond 400 "points must be 0 or more"
+    # An unknown item adds a group. Too many points raise the sum of the highest points.
+    point_rows = [quiz_points all { src: "quiz" }, answer_points all { src: "answer" }]
+    highest = summarize point_rows by group max max
+    highest_count = highest.length
+    if highest_count != total:
+        respond 400 "answers contain an unknown item_id"
+    highest_sum = summarize highest by total_ sum max
+    if highest_sum[0].sum > possible:
+        respond 400 "points must not exceed the item's points"
+    # A skill that differs from the quiz makes an item's distinct count 2.
+    quiz_skills = summarize items by id first skill
+    answer_skills = summarize final by group first last.skill
+    skill_rows = [quiz_skills all { src: "quiz" }, answer_skills all { src: "answer" }]
+    skill_match = summarize skill_rows by group distinct first
+    skill_sum = summarize skill_match by total_ sum distinct
+    if skill_sum[0].sum > total:
+        respond 400 "skill must match the quiz item"
+    earned_sum = summarize answer_points by total_ sum max
+    earned = earned_sum[0].sum
+    skill_earned = summarize final by last.skill sum last.points
+    skill_possible = summarize items by skill sum points
+    scaled = earned / possible
     percent = earned * 100 / possible
+    complete = false
+    if answered == total:
+        complete = true
     passed = false
-    if percent >= pass_percent:
-        passed = true
-    result = { count: count, earned: earned, possible: possible, percent: percent, pass_percent: pass_percent, passed: passed, skill_earned: skill_earned, skill_possible: skill_possible }
+    if complete == true:
+        # Compute both sides first. Arithmetic inside an if comparison gave wrong results on 0.3.15.
+        have = earned * 100
+        need = pass_percent * possible
+        if have >= need:
+            passed = true
+    result = { quiz_version: next_step_quiz_version, answered: answered, total: total, complete: complete, earned: earned, possible: possible, scaled: scaled, percent: percent, pass_percent: pass_percent, passed: passed, skill_earned: skill_earned, skill_possible: skill_possible }
     respond 200 result

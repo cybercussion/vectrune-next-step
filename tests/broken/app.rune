@@ -1,0 +1,15 @@
+#!RUNE
+import "../../next-step.rune"
+
+@Values
+next_step_max_attempts = 0
+next_step_quiz = {
+    "items": [
+        {"id":"q1","skill":"math","points":1},
+        {"id":"q1","answer":1,"skill":"math","points":1}
+    ]
+}
+
+@App
+name = Next Step Broken Config Test
+type = REST

@@ -1,0 +1,8 @@
+#!RUNE
+import "app.rune"
+
+@Test/ItemWithoutAnswerFails
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"q1\",\"response\":null,\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 500
