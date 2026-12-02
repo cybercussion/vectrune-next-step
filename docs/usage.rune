@@ -1,0 +1,109 @@
+#!RUNE
+
+@App
+name = Vectrune Next Step usage guide
+type = REST
+
+@Frontend
+type = rune-web
+path = %ROOT%
+page = usage
+
+@Page/usage
+title = Vectrune Next Step — How to use
+style = usage
+view:
+    main:
+        h1 "Vectrune Next Step"
+        p .lead "Choose what a learner does next after an answer. POST /next-step returns advance, hint or remediate. It stores nothing."
+        nav aria-label="Project links":
+            a href=https://vectrune.com/artifacts/ "Add-on catalog"
+            a href=https://github.com/cybercussion/vectrune-next-step "Source"
+        section:
+            h2 "CLI"
+            p "From your app project, use Vectrune 0.3.14 or later."
+            pre:
+                code "vectrune deps add next-step"
+        section:
+            h2 "Rune import"
+            pre:
+                code "import \"pkg:next-step/next-step.rune\""
+                code ""
+                code "@App"
+                code "name = My API"
+                code "type = REST"
+                code "port = 3000"
+        section:
+            h2 "Rules"
+            p "The first rule that matches wins."
+            dl:
+                dt "Correct answer"
+                dd "advance"
+                dt "Wrong, 3 or more attempts"
+                dd "remediate"
+                dt "Wrong, 2 or more hints used"
+                dd "remediate"
+                dt "Wrong otherwise"
+                dd "hint"
+        section:
+            h2 "Sections and builtins"
+            dl:
+                dt:
+                    code "@Route/POST/next-step"
+                dd "Takes correct, attempts and hints_used. Missing or mistyped fields, attempts below 1 and negative hints return HTTP 400."
+                dt:
+                    code "@Schema/NextStepAnswer"
+                dd "The request shape. Section names are shared across imports."
+                dt "Builtins and package commands"
+                dd "Uses the core verify and respond builtins. Adds no builtins or CLI subcommands."
+            p .notice "The limits are simple fixed defaults, not a validated teaching model. Copy the file to change them."
+
+@Style/usage
+rules:
+    body:
+        margin = 0
+        background = #f2f7f5
+        color = #18373c
+        font-family = system-ui, sans-serif
+        line-height = 1.6
+    main:
+        max-width = 48rem
+        margin = 0 auto
+        padding = 2.5rem 1rem
+    h1:
+        margin = 0
+        font-size = clamp(2rem, 5vw, 3.25rem)
+        line-height = 1.15
+    h2:
+        margin-top = 0
+        line-height = 1.25
+    .lead:
+        font-size = 1.15rem
+    nav:
+        display = flex
+        flex-wrap = wrap
+        gap = 0.5rem 1.25rem
+        margin-bottom = 1.5rem
+    a:
+        color = #215d62
+    section:
+        padding = clamp(1rem, 3vw, 1.5rem)
+        background = #ffffff
+        border = 1px solid #d5e4df
+        border-radius = 0.8rem
+        margin-bottom = 1rem
+    pre:
+        padding = 0.85rem 1rem
+        background = #18373c
+        color = #ffffff
+        border-radius = 0.5rem
+        overflow-x = auto
+    pre code:
+        display = block
+        min-height = 1.6em
+    dd:
+        margin = 0 0 1rem
+    .notice:
+        padding = 0.65rem 0.85rem
+        background = #edf4eb
+        border-left = 4px solid #3c7664

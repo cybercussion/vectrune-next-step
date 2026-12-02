@@ -1,0 +1,17 @@
+version = 1
+
+[package]
+name = "next-step"
+version = "0.1.0"
+description = "Choose what a learner does next after an answer"
+license = "MIT"
+readme = "README.md"
+keywords = ["rest", "learning", "rules"]
+
+[compatibility]
+vectrune = ">=0.3.14"
+hosts = ["native"]
+app_types = ["REST"]
+
+[exports]
+next-step = "next-step.rune"

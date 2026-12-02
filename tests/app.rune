@@ -1,0 +1,6 @@
+#!RUNE
+import "../next-step.rune"
+
+@App
+name = Next Step Package Test
+type = REST

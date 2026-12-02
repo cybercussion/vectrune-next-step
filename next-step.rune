@@ -1,0 +1,25 @@
+#!RUNE
+
+@Schema/NextStepAnswer
+correct = bool
+attempts = number
+hints_used = number
+
+@Route/POST/next-step
+run:
+    verify body as NextStepAnswer into answer
+    if answer.attempts < 1:
+        respond 400 "attempts must be 1 or more"
+    if answer.hints_used < 0:
+        respond 400 "hints_used must be 0 or more"
+    if answer.correct == true:
+        result = { next: "advance", reason: "correct" }
+        respond 200 result
+    if answer.attempts >= 3:
+        result = { next: "remediate", reason: "attempts" }
+        respond 200 result
+    if answer.hints_used >= 2:
+        result = { next: "remediate", reason: "hints" }
+        respond 200 result
+    result = { next: "hint", reason: "try_again" }
+    respond 200 result
