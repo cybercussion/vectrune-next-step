@@ -1,0 +1,16 @@
+#!RUNE
+import "../../next-step.rune"
+
+@Values
+next_step_pass_percent = 100
+next_step_quiz = {
+    "items": [
+        {"id":"q1","answer":1,"skill":"s","points":0.1},
+        {"id":"q2","answer":1,"skill":"s","points":0.2},
+        {"id":"q3","answer":1,"skill":"s","points":0.3}
+    ]
+}
+
+@App
+name = Next Step decimals Test
+type = REST

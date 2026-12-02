@@ -1,0 +1,10 @@
+#!RUNE
+import "app.rune"
+
+@Test/ScaledNeverAboveOne
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q3\",\"result\":{\"skill\":\"s\",\"points\":0.1}},{\"item_id\":\"q2\",\"result\":{\"skill\":\"s\",\"points\":0.2}},{\"item_id\":\"q1\",\"result\":{\"skill\":\"s\",\"points\":0.3}}]}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.passed == true
+    assert response.body.scaled == 1

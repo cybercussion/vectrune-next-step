@@ -5,6 +5,9 @@ step and score the result. Everything is stateless. It stores nothing and makes 
 
 > **Not for secure exams.** Call both `check` and `score` from your own server. Count attempts and hints
 > there, and build the score from results your server received, never from results the browser sends.
+>
+> Importing this package adds these routes to your app. Before you expose it, put them behind authentication or
+> keep them on a private address.
 
 ## Endpoints
 
@@ -86,6 +89,9 @@ each and ignores the rest.
 - Unknown questions, negative points, more points than the question is worth and a skill that differs from the
   quiz return HTTP 400.
 - `scaled` is `earned / possible`, from 0 to 1.
+- `quiz_version` is the current version. Check that every result you collected has the same one before scoring.
+- `skill_earned` and `skill_possible` rows are `{group, count, sum}`. `skill_earned` leaves out skills with no
+  answers and may be in a different order, so match rows on `group`. Decimal points can differ in the last digits.
 
 ## Run a quiz
 
@@ -103,14 +109,17 @@ curl http://127.0.0.1:3000/next-step/score -d '{"answers":[{"item_id":"q1","resu
 - **Your app keeps the records.** Learners, sessions, attempts and timers are yours to store.
 - **`check` confirms every guess.** A multiple-choice question falls to repeated guessing unless your server
   limits attempts. The caller reports `attempts` and `hints_used`.
-- **Matching is exact.** Text is case-sensitive, list order matters (sort multi-select answers the same way as the key), and the number `4` also matches `"4"`.
+- **Answer matching is simple.** Text is case-sensitive and list order matters, so sort multi-select answers the
+  same way as the key. Text that looks like a number compares as a number: `"007"` and `"7.0"` both match `"7"`.
+  `"true"` does not match `true`, and an answer of `"NaN"` can never be matched.
 - **One `@Values` per package.** Vectrune's docs say two packages that define the same section conflict, so
   another package that ships `@Values` may not work beside this one. Your app's own `@Values` is fine.
 
 ## Upgrading from 0.2.0
 
 0.2.0 scored only the answers it was sent. Skipped questions raised the score and retries lowered it. It also
-returned HTTP 500 for a negative number as a response. 0.3.0 fixes these and changes:
+returned HTTP 500 for a negative number as a response, and could mix up ids that look like equal numbers, such as
+`"1.1"` and `"1.10"`. 0.3.0 fixes these and changes:
 
 - `POST /next-step/score` takes `{"item_id", "result": {"skill", "points"}}` rows. The old rows return HTTP 400.
 - The score response has `answered` and `total` in place of `count`.

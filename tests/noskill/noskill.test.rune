@@ -1,0 +1,9 @@
+#!RUNE
+import "app.rune"
+
+@Test/ItemWithoutSkillFailsScore
+run:
+    request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q2\",\"result\":{\"skill\":\"geo\",\"points\":1}}]}" }
+    response = test-request request
+    assert response.status == 500
+    assert response.text == "every quiz item needs a skill"

@@ -18,3 +18,4 @@ run:
     request = { method: "POST", path: "/next-step/score", body: "{\"answers\":[{\"item_id\":\"q1\",\"result\":{\"skill\":\"math\",\"points\":1}}]}" }
     response = test-request request
     assert response.status == 500
+    assert response.text == "quiz item ids must be unique"

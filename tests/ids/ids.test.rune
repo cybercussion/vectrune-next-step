@@ -1,0 +1,42 @@
+#!RUNE
+import "app.rune"
+
+@Test/NumberLikeIdGetsItsOwnItem
+run:
+    request = { method: "GET", path: "/next-step/items/1.10" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.id == "1.10"
+
+@Test/NumberLikeIdRightAnswer
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"1.10\",\"response\":\"B\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/NumberLikeIdOtherAnswer
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"1.10\",\"response\":\"A\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == false
+
+@Test/NumberLikeIdFirstItem
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"1.1\",\"response\":\"A\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 200
+    assert response.body.correct == true
+
+@Test/NumberLikeIdUnknown
+run:
+    request = { method: "POST", path: "/next-step/check", body: "{\"item_id\":\"1.100\",\"response\":\"A\",\"attempts\":1,\"hints_used\":0}" }
+    response = test-request request
+    assert response.status == 404
+
+@Test/NumberLikeUnknownGet
+run:
+    request = { method: "GET", path: "/next-step/items/1.100" }
+    response = test-request request
+    assert response.status == 404

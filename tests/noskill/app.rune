@@ -1,0 +1,11 @@
+#!RUNE
+import "../../next-step.rune"
+
+@Values
+next_step_quiz = {
+    "items": [{"id":"q1","answer":1,"points":1},{"id":"q2","answer":1,"skill":"math","points":1}]
+}
+
+@App
+name = Next Step noskill Test
+type = REST

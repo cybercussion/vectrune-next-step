@@ -98,7 +98,10 @@ run:
 @Route/GET/next-step/items/{item_id}
 run:
     items = next_step_quiz.items
-    item = items.find it.id == item_id
+    # items[]id matches ids as exact text. find would treat "1.1" and "1.10" as equal.
+    id = item_id
+    found = { item: items[]id ?? null }
+    item = found.item
     if item == null:
         respond 404 "item not found"
     safe = item with { answer: null }
@@ -123,7 +126,9 @@ run:
         respond 500 "next_step_max_hints must be 0 or more"
     items = next_step_quiz.items
     wanted = check.item_id
-    item = items.find it.id == wanted
+    id = wanted
+    found = { item: items[]id ?? null }
+    item = found.item
     if item == null:
         respond 404 "item not found"
     probe = { value: item.answer ?? "__unset__" }
@@ -191,6 +196,15 @@ run:
     quiz_count = quiz_points.length
     if quiz_count != total:
         respond 500 "quiz item ids must be unique"
+    # distinct skips missing values, so a short sum means an item lacks a field.
+    points_set = summarize items by id distinct points
+    points_set_sum = summarize points_set by total_ sum distinct
+    if points_set_sum[0].sum != total:
+        respond 500 "every quiz item needs points"
+    skill_set = summarize items by id distinct skill
+    skill_set_sum = summarize skill_set by total_ sum distinct
+    if skill_set_sum[0].sum != total:
+        respond 500 "every quiz item needs a skill"
     quiz_low = summarize quiz_points by total_ min max
     if quiz_low[0].min < 0:
         respond 500 "quiz item points must be 0 or more"
@@ -222,7 +236,10 @@ run:
     skill_sum = summarize skill_match by total_ sum distinct
     if skill_sum[0].sum > total:
         respond 400 "skill must match the quiz item"
-    earned_sum = summarize answer_points by total_ sum max
+    # Add up in quiz order, so decimal points give the same total in any answer order.
+    earned_rows = [quiz_points all { max: 0 }, answer_points all { src: "answer" }]
+    earned_points = summarize earned_rows by group max max
+    earned_sum = summarize earned_points by total_ sum max
     earned = earned_sum[0].sum
     skill_earned = summarize final by last.skill sum last.points
     skill_possible = summarize items by skill sum points

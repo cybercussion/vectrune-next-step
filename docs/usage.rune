@@ -79,7 +79,7 @@ view:
         section:
             h2 "Sections and builtins"
             p "Adds @Values, the routes above and schemas that start with NextStep. Uses the core verify, summarize, is-set and respond builtins. Adds no builtins or CLI subcommands."
-            p .notice "Not for secure exams. Call check and score from your own server, and never trust results the browser sends."
+            p .notice "Not for secure exams. Call check and score from your own server, and never trust results the browser sends. Put these routes behind authentication before you expose the app."
 
 @Style/usage
 rules:
